@@ -28,10 +28,6 @@ APPID = com.system76.FirmwareManager
 NOTIFY_APPID = $(APPID).Notify
 NOTIFY_SERVICE = $(NOTIFY_APPID).service
 NOTIFY_TIMER = $(NOTIFY_APPID).timer
-
-GTKPROJ = gtk/Cargo.toml
-GTKFFIPROJ = gtk/ffi/Cargo.toml
-NOTPROJ = notify/Cargo.toml
 PACKAGE = firmware_manager
 
 DESKTOP = target/$(APPID).desktop
@@ -50,7 +46,7 @@ SOURCES = $(shell find src -type f -name '*.rs') Cargo.toml Cargo.lock \
 FFI_SOURCES = $(shell find gtk/ffi/src -type f -name '*.rs') \
 	gtk/ffi/Cargo.toml gtk/ffi/build.rs gtk/ffi/$(PACKAGE).h
 
-all: $(GTKBINARY) $(NOTBINARY) $(LIBRARY) $(PKGCONFIG)
+all: bin bin-notify ffi desktop notify-desktop
 
 clean:
 	cargo clean
@@ -58,20 +54,14 @@ clean:
 distclean: clean
 	rm -rf .cargo vendor vendor.tar
 
-## Developer tools
-
-clippy:
-	cargo clippy --manifest-path $(GTKPROJ) $(ARGS)'
-	cargo clippy --manifest-path $(NOTPROJ) $(ARGS)'
-
 ## Building the binaries
 
 bin $(GTKBINARY): $(DESKTOP) vendor-extract
-	cargo build --manifest-path $(GTKPROJ) $(ARGS)
+	cargo build --locked -p firmware-manager-gtk $(ARGS)
 
-bin-notify $(NOTBINARY): $(STARTUP_DESKTOP) vendor-extract
+bin-notify $(NOTBINARY) $(NOTIFY_SERVICE) $(NOTIFY_TIMER): $(STARTUP_DESKTOP) vendor-extract
 	env APPID=$(NOTIFY_APPID) prefix=$(prefix) \
-		cargo build --manifest-path $(NOTPROJ) $(ARGS)
+		cargo build -p firmware-manager-notify --locked $(ARGS)
 
 ## Builds the desktop entry in the target directory.
 
@@ -106,7 +96,7 @@ notify-desktop $(STARTUP_DESKTOP): vendor-extract
 ffi: $(LIBRARY) $(PKGCONFIG)
 
 $(LIBRARY): $(SOURCES) $(FFI_SOURCES) vendor-extract
-	cargo build --manifest-path $(GTKFFIPROJ) $(ARGS)
+	cargo build -p firmware-manager-gtk-ffi --locked $(ARGS)
 
 ## Builds the pkg-config file necessary to locate the library.
 
@@ -159,13 +149,13 @@ vendor: vendor.tar
 
 vendor.tar:
 	mkdir -p .cargo
-	cargo vendor \
+	cargo vendor --locked \
 		--sync gtk/Cargo.toml \
 		--sync gtk/ffi/Cargo.toml \
 		--sync notify/Cargo.toml \
 		--sync tools/Cargo.toml \
-		| head -n -1 > .cargo/config
-	echo 'directory = "vendor"' >> .cargo/config
+		| head -n -1 > .cargo/config.toml
+	echo 'directory = "vendor"' >> .cargo/config.toml
 	tar pcf vendor.tar vendor
 	rm -rf vendor
 

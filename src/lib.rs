@@ -23,6 +23,8 @@ mod system76;
 
 pub use self::users::user_is_admin;
 
+use futures::StreamExt;
+use fwupd_dbus::FeatureFlags;
 pub use fwupd_dbus::{
     Client as FwupdClient, Device as FwupdDevice, Error as FwupdError, Release as FwupdRelease,
 };
@@ -39,7 +41,10 @@ use slotmap::{SlotMap, SparseSecondaryMap};
 use std::{
     io,
     process::Command,
-    sync::{mpsc::{Receiver, Sender}, Arc, atomic::{AtomicBool, Ordering}},
+    sync::{
+        mpsc::{Receiver, Sender},
+        Arc,
+    },
 };
 pub use system76_firmware_daemon::Client as System76Client;
 
@@ -106,26 +111,18 @@ pub struct Entities {
 
 impl Entities {
     /// Associate this entity as a system device
-    pub fn associate_system(&mut self, entity: Entity) {
-        self.system.insert(entity, ());
-    }
+    pub fn associate_system(&mut self, entity: Entity) { self.system.insert(entity, ()); }
 
     /// Clear all entities from the world
     ///
     /// Entities are automatically erased from secondary storages on lookup
-    pub fn clear(&mut self) {
-        self.entities.clear();
-    }
+    pub fn clear(&mut self) { self.entities.clear(); }
 
     /// Create a new device entity.
-    pub fn create(&mut self) -> Entity {
-        self.entities.insert(())
-    }
+    pub fn create(&mut self) -> Entity { self.entities.insert(()) }
 
     /// Check if an entity is a system device
-    pub fn is_system(&self, entity: Entity) -> bool {
-        self.system.contains_key(entity)
-    }
+    pub fn is_system(&self, entity: Entity) -> bool { self.system.contains_key(entity) }
 }
 
 /// Signals that the firmware manager core will send to a frontend.
@@ -179,8 +176,7 @@ pub enum FirmwareSignal {
 /// An event loop that should be run in the background, as this function will block until
 /// the stop signal is received.
 pub fn event_loop(receiver: Receiver<FirmwareEvent>, sender: Sender<FirmwareSignal>) {
-    let cancellable = Arc::new(AtomicBool::new(true));
-
+    let (cancel_tx, cancel_rx) = futures::channel::oneshot::channel();
     let s76 = get_client("system76", s76_firmware_is_active, System76Client::new);
 
     let fwupd = {
@@ -189,22 +185,41 @@ pub fn event_loop(receiver: Receiver<FirmwareEvent>, sender: Sender<FirmwareSign
             let client = FwupdClient::new()?;
             client.ping()?;
 
-            let _res = client.set_feature_flags(fwupd_dbus::FeatureFlags::REQUESTS);
+            let _res = client
+                .set_feature_flags(FeatureFlags::REQUESTS | FeatureFlags::REQUESTS_NON_GENERIC);
 
             std::thread::spawn({
                 let sender = sender.clone();
-                let cancellable = cancellable.clone();
                 move || {
-                    if let Ok(client) = FwupdClient::new() {
-                        if let Ok(signals) = client.listen_signals(cancellable) {
-                            for signal in signals {
-                                if let fwupd_dbus::Signal::DeviceRequest(request) = dbg!(signal) {
-                                    let message = FirmwareSignal::DeviceRequest(request.update_message);
-                                    let _res = sender.send(message);
+                    zbus::block_on(async move {
+                        let Ok(conn) = zbus::Connection::system().await else {
+                            return;
+                        };
+
+                        futures::future::select(
+                            std::pin::pin!(async move {
+                                _ = cancel_rx.await;
+                            }),
+                            std::pin::pin!(async move {
+                                if let Ok(client) = FwupdClient::new() {
+                                    if let Ok(signals) = client.listen_signals(&conn).await {
+                                        let mut signals = std::pin::pin!(signals);
+                                        while let Some(signal) = signals.next().await {
+                                            if let fwupd_dbus::Signal::DeviceRequest(request) =
+                                                signal
+                                            {
+                                                let message = FirmwareSignal::DeviceRequest(
+                                                    request.update_message,
+                                                );
+                                                let _res = sender.send(message);
+                                            }
+                                        }
+                                    }
                                 }
-                            }
-                        }
-                    }
+                            }),
+                        )
+                        .await;
+                    })
                 }
             });
 
@@ -293,7 +308,7 @@ pub fn event_loop(receiver: Receiver<FirmwareEvent>, sender: Sender<FirmwareSign
         }
     }
 
-    cancellable.store(false, Ordering::SeqCst);
+    _ = cancel_tx.send(());
 }
 
 /// Function for getting a timmed string from a file.
@@ -304,19 +319,13 @@ fn read_trimmed(path: &str) -> io::Result<String> {
 }
 
 /// Convenience function for reading the product name from the DMI ID information.
-fn product_name() -> io::Result<String> {
-    read_trimmed("/sys/class/dmi/id/product_name")
-}
+fn product_name() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/product_name") }
 
 /// Convenience function for reading the product version from the DMI ID information.
-fn product_version() -> io::Result<String> {
-    read_trimmed("/sys/class/dmi/id/product_version")
-}
+fn product_version() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/product_version") }
 
 /// Convenience function for reading the system vendor from the DMI ID information.
-fn sys_vendor() -> io::Result<String> {
-    read_trimmed("/sys/class/dmi/id/sys_vendor")
-}
+fn sys_vendor() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/sys_vendor") }
 
 /// Creates a string identifying system firmware by the board vendor and name.
 pub(crate) fn system_board_identity() -> io::Result<String> {
