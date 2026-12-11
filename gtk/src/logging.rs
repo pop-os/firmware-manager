@@ -17,17 +17,17 @@ pub fn install(filter: LevelFilter) -> Result<(), InitError> {
                 Paint::cyan(target).bold(),
                 Paint::blue(file).bold(),
                 Paint::new(":").bold(),
-                Paint::magenta(line).bold()
+                Paint::magenta(&line).bold()
             ),
             _ => String::new(),
         }
     };
 
     let format_level = |record: &Record| match record.level() {
-        level @ Level::Trace => Paint::green(level).bold(),
-        level @ Level::Warn => Paint::yellow(level).bold(),
-        level @ Level::Error => Paint::red(level).bold(),
-        level => Paint::new(level).bold(),
+        level @ Level::Trace => Paint::green(&level).bold().to_string(),
+        level @ Level::Warn => Paint::yellow(&level).bold().to_string(),
+        level @ Level::Error => Paint::red(&level).bold().to_string(),
+        level => Paint::new(&level).bold().to_string(),
     };
 
     Dispatch::new()

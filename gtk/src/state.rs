@@ -1,41 +1,41 @@
 use crate::{dialogs::*, fl, views::*, widgets::*, ActivateEvent, Event, UiEvent};
 use firmware_manager::*;
 
+use chrono::NaiveDateTime;
 use gtk::prelude::*;
 use slotmap::{DefaultKey as Entity, SecondaryMap, SparseSecondaryMap};
 use std::sync::mpsc::Sender;
-use chrono::NaiveDateTime;
 
 /// Manages all state and state interactions with the UI.
 pub(crate) struct State {
     /// Components that have been associated with entities.
-    pub(crate) components: Components,
+    pub(crate) components:      Components,
     /// All devices will be created as an entity here
-    pub(crate) entities: Entities,
+    pub(crate) entities:        Entities,
     /// If this system has a battery.
-    pub(crate) has_battery: bool,
+    pub(crate) has_battery:     bool,
     /// Sends events to the progress signal
     pub(crate) progress_sender: Sender<ActivateEvent>,
     /// A sender to send firmware requests to the background thread
-    pub(crate) sender: Sender<FirmwareEvent>,
+    pub(crate) sender:          Sender<FirmwareEvent>,
     /// Events to be processed by the main event loop
-    pub(crate) ui_sender: glib::Sender<Event>,
+    pub(crate) ui_sender:       glib::Sender<Event>,
     /// Widgets that will be actively managed.
-    pub(crate) widgets: Widgets,
+    pub(crate) widgets:         Widgets,
 }
 
 /// GTK widgets that are interacted with throughout the lifetime of the firmware widget.
 pub(crate) struct Widgets {
     /// Controls the display of error messages.
-    pub(crate) info_bar: gtk::InfoBar,
+    pub(crate) info_bar:       gtk::InfoBar,
     /// Error messages will be set in this label.
     pub(crate) info_bar_label: gtk::Label,
     /// Controls which view to display in the UI
-    pub(crate) stack: gtk::Stack,
+    pub(crate) stack:          gtk::Stack,
     /// The devices view shows a list of all supported devices.
-    pub(crate) view_devices: DevicesView,
+    pub(crate) view_devices:   DevicesView,
     /// The empty view is displayed when a scan found no devices.
-    pub(crate) view_empty: EmptyView,
+    pub(crate) view_empty:     EmptyView,
 }
 
 /// Components are optional pieces of data that are assigned to entities
@@ -74,8 +74,17 @@ impl State {
         view_devices: DevicesView,
         view_empty: EmptyView,
     ) -> Self {
-        let has_battery =
-            upower_dbus::UPower::new(-1).and_then(|upower| upower.on_battery()).unwrap_or(false);
+        let has_battery = zbus::block_on(async {
+            let Ok(conn) = zbus::Connection::system().await else {
+                return false;
+            };
+
+            let Ok(proxy) = upower_zbus::UPowerProxy::new(&conn).await else {
+                return false;
+            };
+
+            proxy.on_battery().await.unwrap_or(false)
+        });
 
         Self {
             entities: Entities::default(),
@@ -174,10 +183,9 @@ impl State {
         if let Some((_, releases)) = self.components.fwupd.get(entity) {
             reveal(revealer, sender, entity, move || {
                 let releases = &releases;
-                let log_entries = releases
-                    .iter()
-                    .rev()
-                    .map(|release| (release.version.as_ref(), release.created, release.description.as_ref()));
+                let log_entries = releases.iter().rev().map(|release| {
+                    (release.version.as_ref(), release.created, release.description.as_ref())
+                });
 
                 crate::changelog::generate_widget(log_entries).upcast::<gtk::Container>()
             });
@@ -193,11 +201,7 @@ impl State {
                         .unwrap_or_default()
                         .timestamp();
 
-                    (
-                        version.bios.as_ref(),
-                        date as u64,
-                        version.description.as_ref(),
-                    )
+                    (version.bios.as_ref(), date as u64, version.description.as_ref())
                 });
 
                 crate::changelog::generate_widget(log_entries).upcast::<gtk::Container>()
