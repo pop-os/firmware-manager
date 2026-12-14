@@ -27,22 +27,20 @@ mod widgets;
 
 pub use self::localize::localizer;
 
-use self::{state::State, views::*};
+use self::state::State;
+use self::views::*;
 use firmware_manager::*;
-use gtk::{self, prelude::*};
+use gtk::prelude::*;
+use gtk::{self};
 use slotmap::DefaultKey as Entity;
-use std::{
-    collections::HashSet,
-    error::Error as _,
-    process::Command,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc::{channel, Receiver, Sender, TryRecvError},
-        Arc,
-    },
-    thread::{self, JoinHandle},
-    time::Duration,
-};
+use std::collections::HashSet;
+use std::error::Error as _;
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
+use std::sync::Arc;
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
 use yansi::Paint;
 
 /// Activates, or deactivates, the movement of progress bars.
@@ -217,7 +215,9 @@ impl FirmwareWidget {
     /// The `State` input is captured by the receiver's move closure, and therefore retains its
     /// state between executions of the receiver's event loop.
     fn attach_main_event_loop(mut state: State, receiver: glib::Receiver<Event>) {
-        use crate::{Event::*, FirmwareSignal::*, UiEvent::*};
+        use crate::Event::*;
+        use crate::FirmwareSignal::*;
+        use crate::UiEvent::*;
         let mut last_active_revealer = None;
 
         // TODO: Use a better approach than an Arc<AtomicBool>
@@ -274,7 +274,10 @@ impl FirmwareWidget {
                     let widget = &state.components.device_widgets[entity];
                     let progress = &mut state.components.firmware_download[entity];
                     progress.0 += downloaded as u64;
-                    widget.stack.progress.set_fraction(progress.0 as f64 / progress.1 as f64);
+                    widget
+                        .stack
+                        .progress
+                        .set_fraction(progress.0 as f64 / progress.1 as f64);
                 }
                 // Device has requested interaction.
                 Firmware(DeviceRequest(message)) => {
@@ -295,7 +298,10 @@ impl FirmwareWidget {
                     error!("firmware widget error: {}", error_message);
 
                     state.widgets.info_bar.set_visible(true);
-                    state.widgets.info_bar_label.set_text(error_message.as_str());
+                    state
+                        .widgets
+                        .info_bar_label
+                        .set_text(error_message.as_str());
 
                     if let Some(entity) = entity {
                         let widget = &state.components.device_widgets[entity];
@@ -324,7 +330,10 @@ impl FirmwareWidget {
                     if state.entities.entities.is_empty() {
                         state.widgets.stack.show();
                         state.widgets.view_empty.show_all();
-                        state.widgets.stack.set_visible_child(state.widgets.view_empty.as_ref());
+                        state
+                            .widgets
+                            .stack
+                            .set_visible_child(state.widgets.view_empty.as_ref());
                     }
                 }
                 // When system firmwmare is successfully scheduled, reboot the system.
@@ -382,12 +391,11 @@ impl FirmwareWidget {
             move || {
                 for message in rx {
                     if sender.send(Event::Firmware(message)).is_err() {
-                        break
+                        break;
                     }
                 }
             }
         });
-
 
         thread::spawn(move || {
             firmware_manager::event_loop(receiver, tx);

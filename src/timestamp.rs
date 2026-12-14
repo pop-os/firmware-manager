@@ -1,10 +1,8 @@
 use crate::cache;
 
-use std::{
-    fs, io,
-    path::PathBuf,
-    time::{Duration, SystemTime},
-};
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
+use std::{fs, io};
 
 /// An error that may occur when reading or writing the timestamp file.
 #[derive(Debug, Error)]
@@ -33,7 +31,9 @@ pub fn refresh() -> Result<(), Error> {
     trace!("refreshing the timestamp file in cache");
     let path = &*timestamp_path()?;
 
-    let parent = path.parent().expect("timestmap file does not have a parent directory");
+    let parent = path
+        .parent()
+        .expect("timestmap file does not have a parent directory");
     fs::create_dir_all(parent).map_err(Error::Parent)?;
     fs::write(path, current().to_string()).map_err(Error::Write)
 }

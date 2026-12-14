@@ -1,4 +1,7 @@
-use crate::{dialogs::*, fl, views::*, widgets::*, ActivateEvent, Event, UiEvent};
+use crate::dialogs::*;
+use crate::views::*;
+use crate::widgets::*;
+use crate::{fl, ActivateEvent, Event, UiEvent};
 use firmware_manager::*;
 
 use chrono::NaiveDateTime;
@@ -9,33 +12,33 @@ use std::sync::mpsc::Sender;
 /// Manages all state and state interactions with the UI.
 pub(crate) struct State {
     /// Components that have been associated with entities.
-    pub(crate) components:      Components,
+    pub(crate) components: Components,
     /// All devices will be created as an entity here
-    pub(crate) entities:        Entities,
+    pub(crate) entities: Entities,
     /// If this system has a battery.
-    pub(crate) has_battery:     bool,
+    pub(crate) has_battery: bool,
     /// Sends events to the progress signal
     pub(crate) progress_sender: Sender<ActivateEvent>,
     /// A sender to send firmware requests to the background thread
-    pub(crate) sender:          Sender<FirmwareEvent>,
+    pub(crate) sender: Sender<FirmwareEvent>,
     /// Events to be processed by the main event loop
-    pub(crate) ui_sender:       glib::Sender<Event>,
+    pub(crate) ui_sender: glib::Sender<Event>,
     /// Widgets that will be actively managed.
-    pub(crate) widgets:         Widgets,
+    pub(crate) widgets: Widgets,
 }
 
 /// GTK widgets that are interacted with throughout the lifetime of the firmware widget.
 pub(crate) struct Widgets {
     /// Controls the display of error messages.
-    pub(crate) info_bar:       gtk::InfoBar,
+    pub(crate) info_bar: gtk::InfoBar,
     /// Error messages will be set in this label.
     pub(crate) info_bar_label: gtk::Label,
     /// Controls which view to display in the UI
-    pub(crate) stack:          gtk::Stack,
+    pub(crate) stack: gtk::Stack,
     /// The devices view shows a list of all supported devices.
-    pub(crate) view_devices:   DevicesView,
+    pub(crate) view_devices: DevicesView,
     /// The empty view is displayed when a scan found no devices.
-    pub(crate) view_empty:     EmptyView,
+    pub(crate) view_empty: EmptyView,
 }
 
 /// Components are optional pieces of data that are assigned to entities
@@ -92,7 +95,13 @@ impl State {
             has_battery,
             progress_sender,
             sender,
-            widgets: Widgets { info_bar, info_bar_label, stack, view_devices, view_empty },
+            widgets: Widgets {
+                info_bar,
+                info_bar_label,
+                stack,
+                view_devices,
+                view_empty,
+            },
             ui_sender,
         }
     }
@@ -103,7 +112,9 @@ impl State {
         let widget = func(self, entity);
         self.components.device_widgets.insert(entity, widget);
         self.widgets.stack.show();
-        self.widgets.stack.set_visible_child(self.widgets.view_devices.as_ref());
+        self.widgets
+            .stack
+            .set_visible_child(self.widgets.view_devices.as_ref());
     }
 
     /// An event that occurs when firmware has successfully updated.
@@ -130,7 +141,12 @@ impl State {
     /// An event that occurs when fwupd firmware is found.
     pub fn fwupd(&mut self, signal: FwupdSignal) {
         self.create_device(move |state, entity| {
-            let FwupdSignal { info, device, upgradeable, releases } = signal;
+            let FwupdSignal {
+                info,
+                device,
+                upgradeable,
+                releases,
+            } = signal;
             let widget = if device.needs_reboot() {
                 state.entities.associate_system(entity);
                 state.widgets.view_devices.system(&info)
@@ -184,7 +200,11 @@ impl State {
             reveal(revealer, sender, entity, move || {
                 let releases = &releases;
                 let log_entries = releases.iter().rev().map(|release| {
-                    (release.version.as_ref(), release.created, release.description.as_ref())
+                    (
+                        release.version.as_ref(),
+                        release.created,
+                        release.description.as_ref(),
+                    )
                 });
 
                 crate::changelog::generate_widget(log_entries).upcast::<gtk::Container>()
@@ -201,7 +221,11 @@ impl State {
                         .unwrap_or_default()
                         .timestamp();
 
-                    (version.bios.as_ref(), date as u64, version.description.as_ref())
+                    (
+                        version.bios.as_ref(),
+                        date as u64,
+                        version.description.as_ref(),
+                    )
                 });
 
                 crate::changelog::generate_widget(log_entries).upcast::<gtk::Container>()
@@ -325,7 +349,9 @@ impl State {
                 // Exchange the button for a progress bar.
                 widgets.stack.switch_to_waiting();
                 self.progress_activate(&widgets.stack.progress);
-                let _ = self.sender.send(FirmwareEvent::ThelioIo(entity, digest.clone()));
+                let _ = self
+                    .sender
+                    .send(FirmwareEvent::ThelioIo(entity, digest.clone()));
             }
         } else {
             error!("attempted to update firmware for a device which did not have updated firmware");

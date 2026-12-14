@@ -2,7 +2,8 @@
 
 use crate::{FirmwareInfo, FirmwareSignal};
 use fwupd_dbus::{Client as FwupdClient, Device as FwupdDevice, Release as FwupdRelease};
-use std::{cmp::Ordering, sync::mpsc::Sender};
+use std::cmp::Ordering;
+use std::sync::mpsc::Sender;
 
 /// A signal sent when a fwupd-compatible device has been discovered.
 #[derive(Debug)]
@@ -48,12 +49,9 @@ pub fn fwupd_scan(fwupd: &FwupdClient, sender: Sender<FirmwareSignal>) {
             };
 
             let latest = releases.iter().last();
-            let upgradeable = latest.map_or(false, |latest| {
-                is_newer(&device.version, &latest.version)
-            });
-            let install_duration = latest.map_or(0, |latest| {
-                latest.install_duration
-            });
+            let upgradeable =
+                latest.map_or(false, |latest| is_newer(&device.version, &latest.version));
+            let install_duration = latest.map_or(0, |latest| latest.install_duration);
 
             let _res = sender.send(FirmwareSignal::Fwupd(FwupdSignal {
                 info: FirmwareInfo {
@@ -76,7 +74,10 @@ pub fn fwupd_scan(fwupd: &FwupdClient, sender: Sender<FirmwareSignal>) {
 pub fn fwupd_updates(client: &FwupdClient) -> Result<(), fwupd_dbus::Error> {
     const SECONDS_IN_DAY: u64 = 60 * 60 * 24;
 
-    if crate::timestamp::exceeded(SECONDS_IN_DAY).ok().unwrap_or(true) {
+    if crate::timestamp::exceeded(SECONDS_IN_DAY)
+        .ok()
+        .unwrap_or(true)
+    {
         info!("refreshing remotes");
 
         if let Err(why) = crate::timestamp::refresh() {
@@ -91,7 +92,10 @@ pub fn fwupd_updates(client: &FwupdClient) -> Result<(), fwupd_dbus::Error> {
             }
 
             if let fwupd_dbus::RemoteKind::Download = remote.kind {
-                info!("Updating {:?} metadata from {:?}", remote.remote_id, remote.uri);
+                info!(
+                    "Updating {:?} metadata from {:?}",
+                    remote.remote_id, remote.uri
+                );
                 if let Err(why) = remote.update_metadata(client) {
                     error!(
                         "failed to fetch updates from {}: {:?}",

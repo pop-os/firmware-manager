@@ -1,6 +1,6 @@
 use crate::fl;
-use gtk::prelude::*;
 use chrono::{LocalResult, TimeZone, Utc};
+use gtk::prelude::*;
 
 pub fn generate_widget_none() -> gtk::Box {
     gtk::Box::builder()

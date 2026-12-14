@@ -3,7 +3,5 @@
 mod devices;
 mod error;
 
-pub use self::{
-    devices::DevicesView,
-    error::{EmptyView, PermissionView},
-};
+pub use self::devices::DevicesView;
+pub use self::error::{EmptyView, PermissionView};

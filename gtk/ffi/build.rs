@@ -1,4 +1,7 @@
-use std::{env, fs::File, io::Write, path::PathBuf};
+use std::env;
+use std::fs::File;
+use std::io::Write;
+use std::path::PathBuf;
 
 fn main() {
     cdylib_link_lines::metabuild();

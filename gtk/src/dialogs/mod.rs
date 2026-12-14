@@ -1,7 +1,8 @@
 mod fwupd;
 mod system76;
 
-pub use self::{fwupd::FwupdDialog, system76::System76Dialog};
+pub use self::fwupd::FwupdDialog;
+pub use self::system76::System76Dialog;
 
 use crate::fl;
 use gtk::prelude::*;
