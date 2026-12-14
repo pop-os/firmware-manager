@@ -94,7 +94,7 @@ fn main() {
 ///
 /// Currently the primary purpose is to determine the logging level.
 fn argument_parsing() {
-    use clap::{Command, Arg, ArgAction};
+    use clap::{Arg, ArgAction, Command};
     use log::LevelFilter;
 
     let matches = Command::new("com.system76.FirmwareManager")
@@ -122,6 +122,9 @@ fn translate() {
     let requested_languages = DesktopLanguageRequester::requested_languages();
 
     if let Err(error) = localizer.select(&requested_languages) {
-        eprintln!("Error while loading languages for firmware-manager-gtk {}", error);
+        eprintln!(
+            "Error while loading languages for firmware-manager-gtk {}",
+            error
+        );
     }
 }

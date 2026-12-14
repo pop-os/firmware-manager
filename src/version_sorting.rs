@@ -39,11 +39,21 @@ mod tests {
 
     fn test_input() -> Vec<Foo> {
         vec![
-            Foo { version: "0.2.10.0".into() },
-            Foo { version: "0.2.11.0".into() },
-            Foo { version: "0.2.8.1".into() },
-            Foo { version: "0.2.9.0".into() },
-            Foo { version: "0.l2.12.0".into() },
+            Foo {
+                version: "0.2.10.0".into(),
+            },
+            Foo {
+                version: "0.2.11.0".into(),
+            },
+            Foo {
+                version: "0.2.8.1".into(),
+            },
+            Foo {
+                version: "0.2.9.0".into(),
+            },
+            Foo {
+                version: "0.l2.12.0".into(),
+            },
         ]
     }
 
@@ -52,11 +62,21 @@ mod tests {
         let mut input = test_input();
 
         let expected = vec![
-            Foo { version: "0.2.8.1".into() },
-            Foo { version: "0.2.9.0".into() },
-            Foo { version: "0.2.10.0".into() },
-            Foo { version: "0.2.11.0".into() },
-            Foo { version: "0.l2.12.0".into() },
+            Foo {
+                version: "0.2.8.1".into(),
+            },
+            Foo {
+                version: "0.2.9.0".into(),
+            },
+            Foo {
+                version: "0.2.10.0".into(),
+            },
+            Foo {
+                version: "0.2.11.0".into(),
+            },
+            Foo {
+                version: "0.l2.12.0".into(),
+            },
         ];
 
         sort_versions(&mut input);
@@ -68,11 +88,21 @@ mod tests {
         let mut input = test_input();
 
         let expected = vec![
-            Foo { version: "0.l2.12.0".into() },
-            Foo { version: "0.2.11.0".into() },
-            Foo { version: "0.2.10.0".into() },
-            Foo { version: "0.2.9.0".into() },
-            Foo { version: "0.2.8.1".into() },
+            Foo {
+                version: "0.l2.12.0".into(),
+            },
+            Foo {
+                version: "0.2.11.0".into(),
+            },
+            Foo {
+                version: "0.2.10.0".into(),
+            },
+            Foo {
+                version: "0.2.9.0".into(),
+            },
+            Foo {
+                version: "0.2.8.1".into(),
+            },
         ];
 
         sort_versions_reverse(&mut input);

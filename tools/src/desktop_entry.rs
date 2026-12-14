@@ -1,12 +1,10 @@
 //! Generates the desktop entry for this application.
 
-use clap::{Command, Arg, ArgMatches, ArgAction};
+use clap::{Arg, ArgAction, ArgMatches, Command};
 use freedesktop_desktop_entry::{Application, DesktopEntry, DesktopType};
-use std::{
-    fs::File,
-    io::{self, Write},
-    path::Path,
-};
+use std::fs::File;
+use std::io::{self, Write};
+use std::path::Path;
 
 fn main() {
     let matches = Command::new("desktop-entry-generate")
@@ -21,10 +19,18 @@ fn main() {
         )
         .arg(Arg::new("comment").long("comment").required(true))
         .arg(Arg::new("icon").long("icon").required(true))
-        .arg(Arg::new("keywords").long("keywords").action(ArgAction::Append))
+        .arg(
+            Arg::new("keywords")
+                .long("keywords")
+                .action(ArgAction::Append),
+        )
         .arg(Arg::new("name").long("name").required(true).required(true))
         .arg(Arg::new("prefix").long("prefix").required(true))
-        .arg(Arg::new("startup-notify").long("startup-notify").action(ArgAction::SetTrue))
+        .arg(
+            Arg::new("startup-notify")
+                .long("startup-notify")
+                .action(ArgAction::SetTrue),
+        )
         .get_matches();
 
     write_desktop_entry(&matches).expect("failed to write desktop entry");
@@ -41,7 +47,8 @@ fn write_desktop_entry(matches: &ArgMatches) -> io::Result<()> {
     let prefix = &*matches.get_one::<String>("prefix").unwrap();
 
     let categories: Vec<&str> = categories.map(String::as_str).collect();
-    let keywords: Option<Vec<&str>> = keywords.map(|keywords| keywords.map(String::as_str).collect());
+    let keywords: Option<Vec<&str>> =
+        keywords.map(|keywords| keywords.map(String::as_str).collect());
 
     let exec_path = Path::new(&prefix).join("bin").join(&binary);
     let exec = exec_path.as_os_str().to_str().expect("prefix is not UTF-8");

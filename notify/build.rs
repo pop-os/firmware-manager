@@ -1,5 +1,7 @@
 use fomat_macros::fomat;
-use std::{env, fs::File, io::Write};
+use std::env;
+use std::fs::File;
+use std::io::Write;
 
 fn service(description: &str, appid: &str, exec: &str) -> String {
     fomat!(
@@ -41,8 +43,11 @@ fn main() {
 
     let timer = timer("Checks for new firmware every day", &appid, 1440);
 
-    let service =
-        service("Check for firmware updates, and display a notification if found", &appid, &exec);
+    let service = service(
+        "Check for firmware updates, and display a notification if found",
+        &appid,
+        &exec,
+    );
 
     File::create(timer_path)
         .expect("failed to create timer service")

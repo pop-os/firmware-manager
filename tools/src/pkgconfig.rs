@@ -1,8 +1,6 @@
-use std::{
-    env,
-    fs::{self, File},
-    io::{self, Write},
-};
+use std::env;
+use std::fs::{self, File};
+use std::io::{self, Write};
 
 const PKGCONFIG: &str = r#"Name: ${name}
 Description: {description}
@@ -22,5 +20,9 @@ fn main() -> io::Result<()> {
     let target = ["target/", &app, ".pc"].concat();
     let mut file = File::create(&target).expect("unable to create pkgconfig file");
 
-    writeln!(&mut file, "libdir={}\nincludedir={}\nname={}\n{}", libdir, includedir, app, PKGCONFIG)
+    writeln!(
+        &mut file,
+        "libdir={}\nincludedir={}\nname={}\n{}",
+        libdir, includedir, app, PKGCONFIG
+    )
 }

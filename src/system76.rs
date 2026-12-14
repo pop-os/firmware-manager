@@ -1,7 +1,8 @@
 //! Functions specific to working with system76 firmware.
 
 use crate::{lowest_revision, FirmwareInfo, FirmwareSignal};
-use std::{error::Error as _, sync::mpsc::Sender};
+use std::error::Error as _;
+use std::sync::mpsc::Sender;
 use system76_firmware_daemon::{
     Client as System76Client, SystemInfo as S76SystemInfo, ThelioIoInfo,
 };
@@ -26,13 +27,21 @@ pub fn s76_scan(client: &System76Client, sender: Sender<FirmwareSignal>) {
             }
         };
 
-        let name: Box<str> = crate::system_board_identity().map(Box::from).unwrap_or(current.model);
+        let name: Box<str> = crate::system_board_identity()
+            .map(Box::from)
+            .unwrap_or(current.model);
 
         let fw = FirmwareInfo {
             name,
             current: current.version,
             latest: info.as_ref().map(|(_, changelog)| {
-                changelog.versions.iter().next().expect("empty changelog").bios.clone()
+                changelog
+                    .versions
+                    .iter()
+                    .next()
+                    .expect("empty changelog")
+                    .bios
+                    .clone()
             }),
             install_duration: 1,
         };
@@ -50,8 +59,11 @@ pub fn s76_scan(client: &System76Client, sender: Sender<FirmwareSignal>) {
             } else {
                 let lowest_revision = lowest_revision(list.iter().map(|(_, rev)| rev.as_ref()));
 
-                let current =
-                    Box::from(if lowest_revision.is_empty() { "N/A" } else { lowest_revision });
+                let current = Box::from(if lowest_revision.is_empty() {
+                    "N/A"
+                } else {
+                    lowest_revision
+                });
 
                 let (latest, digest) = match client.thelio_io_download() {
                     Ok(info) => {

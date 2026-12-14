@@ -3,10 +3,8 @@ mod localize;
 use firmware_manager::{get_client, FirmwareSignal, FwupdError, FwupdSignal};
 use i18n_embed::DesktopLanguageRequester;
 use notify_rust::{Notification, Timeout};
-use std::{
-    path::Path,
-    process::{exit, Command},
-};
+use std::path::Path;
+use std::process::{exit, Command};
 
 const UPDATES_FOUND: i32 = 3;
 
@@ -57,7 +55,10 @@ fn main() {
                 }
             }
             FirmwareSignal::S76System(info, ..) | FirmwareSignal::ThelioIo(info, ..) => {
-                if info.latest.as_ref().map_or(false, |latest| latest.as_ref() != info.current.as_ref())
+                if info
+                    .latest
+                    .as_ref()
+                    .map_or(false, |latest| latest.as_ref() != info.current.as_ref())
                 {
                     notify();
                 }
@@ -100,6 +101,9 @@ fn translate() {
     let requested_languages = DesktopLanguageRequester::requested_languages();
 
     if let Err(error) = localizer.select(&requested_languages) {
-        eprintln!("Error while loading languages for firmware-manager-notify {}", error);
+        eprintln!(
+            "Error while loading languages for firmware-manager-notify {}",
+            error
+        );
     }
 }

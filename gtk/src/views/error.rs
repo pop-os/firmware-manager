@@ -17,7 +17,10 @@ pub struct PermissionView(gtk::Container);
 
 impl PermissionView {
     pub fn new() -> Self {
-        Self(error_view("system-lock-screen-symbolic", &fl!("view-permission")))
+        Self(error_view(
+            "system-lock-screen-symbolic",
+            &fl!("view-permission"),
+        ))
     }
 }
 

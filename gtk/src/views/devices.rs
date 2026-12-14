@@ -1,4 +1,6 @@
-use crate::{fl, traits::DynamicGtkResize, widgets::DeviceWidget};
+use crate::fl;
+use crate::traits::DynamicGtkResize;
+use crate::widgets::DeviceWidget;
 use firmware_manager::FirmwareInfo;
 use gtk::prelude::*;
 use std::num::NonZeroU8;
@@ -80,7 +82,13 @@ impl DevicesView {
                     .into_iter()
                     .filter_map(|widget| widget.downcast::<gtk::ListBoxRow>().ok())
                     .last()
-                    .and_then(|row| if row.has_focus() { lower.upgrade() } else { None })
+                    .and_then(|row| {
+                        if row.has_focus() {
+                            lower.upgrade()
+                        } else {
+                            None
+                        }
+                    })
                     .and_then(|lower| lower.children().into_iter().next())
                     .map_or(false, |child| {
                         child.grab_focus();

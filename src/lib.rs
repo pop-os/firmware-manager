@@ -34,18 +34,16 @@ pub use system76_firmware_daemon::{
     SystemInfo as S76SystemInfo, ThelioIoInfo,
 };
 
+pub use self::fwupd::*;
+pub use self::system76::*;
+pub use self::udev::usb_hotplug_event_loop;
 use self::version_sorting::sort_versions;
-pub use self::{fwupd::*, system76::*, udev::usb_hotplug_event_loop};
 pub use slotmap::DefaultKey as Entity;
 use slotmap::{SlotMap, SparseSecondaryMap};
-use std::{
-    io,
-    process::Command,
-    sync::{
-        mpsc::{Receiver, Sender},
-        Arc,
-    },
-};
+use std::io;
+use std::process::Command;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::Arc;
 pub use system76_firmware_daemon::Client as System76Client;
 
 /// Errors that may occur in the firmware manager core.
@@ -111,18 +109,26 @@ pub struct Entities {
 
 impl Entities {
     /// Associate this entity as a system device
-    pub fn associate_system(&mut self, entity: Entity) { self.system.insert(entity, ()); }
+    pub fn associate_system(&mut self, entity: Entity) {
+        self.system.insert(entity, ());
+    }
 
     /// Clear all entities from the world
     ///
     /// Entities are automatically erased from secondary storages on lookup
-    pub fn clear(&mut self) { self.entities.clear(); }
+    pub fn clear(&mut self) {
+        self.entities.clear();
+    }
 
     /// Create a new device entity.
-    pub fn create(&mut self) -> Entity { self.entities.insert(()) }
+    pub fn create(&mut self) -> Entity {
+        self.entities.insert(())
+    }
 
     /// Check if an entity is a system device
-    pub fn is_system(&self, entity: Entity) -> bool { self.system.contains_key(entity) }
+    pub fn is_system(&self, entity: Entity) -> bool {
+        self.system.contains_key(entity)
+    }
 }
 
 /// Signals that the firmware manager core will send to a frontend.
@@ -319,17 +325,31 @@ fn read_trimmed(path: &str) -> io::Result<String> {
 }
 
 /// Convenience function for reading the product name from the DMI ID information.
-fn product_name() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/product_name") }
+fn product_name() -> io::Result<String> {
+    read_trimmed("/sys/class/dmi/id/product_name")
+}
 
 /// Convenience function for reading the product version from the DMI ID information.
-fn product_version() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/product_version") }
+fn product_version() -> io::Result<String> {
+    read_trimmed("/sys/class/dmi/id/product_version")
+}
 
 /// Convenience function for reading the system vendor from the DMI ID information.
-fn sys_vendor() -> io::Result<String> { read_trimmed("/sys/class/dmi/id/sys_vendor") }
+fn sys_vendor() -> io::Result<String> {
+    read_trimmed("/sys/class/dmi/id/sys_vendor")
+}
 
 /// Creates a string identifying system firmware by the board vendor and name.
 pub(crate) fn system_board_identity() -> io::Result<String> {
-    Ok([&*sys_vendor()?, " ", &*product_name()?, " (", &*product_version()?, ")"].concat())
+    Ok([
+        &*sys_vendor()?,
+        " ",
+        &*product_name()?,
+        " (",
+        &*product_version()?,
+        ")",
+    ]
+    .concat())
 }
 
 /// Generic function for attaining a DBus client connection to a firmware service.
@@ -339,7 +359,9 @@ where
     E: std::fmt::Display,
 {
     if is_active() {
-        connect().map_err(|why| error!("{} client error: {}", name, why)).ok()
+        connect()
+            .map_err(|why| error!("{} client error: {}", name, why))
+            .ok()
     } else {
         None
     }

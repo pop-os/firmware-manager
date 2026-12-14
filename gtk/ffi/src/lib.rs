@@ -45,6 +45,9 @@ fn translate() {
     let requested_languages = DesktopLanguageRequester::requested_languages();
 
     if let Err(error) = localizer.select(&requested_languages) {
-        eprintln!("Error while loading languages for firmware-manager-gtk {}", error);
+        eprintln!(
+            "Error while loading languages for firmware-manager-gtk {}",
+            error
+        );
     }
 }

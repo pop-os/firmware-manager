@@ -142,7 +142,12 @@ impl DeviceWidget {
             event_box,
             label,
             revealer,
-            stack: DeviceWidgetStack { button, stack, progress, waiting },
+            stack: DeviceWidgetStack {
+                button,
+                stack,
+                progress,
+                waiting,
+            },
         }
     }
 
@@ -150,7 +155,11 @@ impl DeviceWidget {
     pub fn connect_clicked<F: Fn(gtk::Revealer) + 'static>(&self, func: F) {
         let revealer = self.revealer.downgrade();
         self.event_box.connect_button_press_event(move |_, _| {
-            func(revealer.upgrade().expect("revealer for device did not exist"));
+            func(
+                revealer
+                    .upgrade()
+                    .expect("revealer for device did not exist"),
+            );
             gtk::Inhibit(true)
         });
     }

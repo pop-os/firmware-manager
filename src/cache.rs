@@ -1,7 +1,5 @@
-use std::{
-    io,
-    path::{Path, PathBuf},
-};
+use std::io;
+use std::path::{Path, PathBuf};
 
 /// An error that may occur when attempting to get the cache directory.
 #[derive(Debug, Error)]
