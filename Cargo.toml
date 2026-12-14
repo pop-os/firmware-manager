@@ -7,12 +7,20 @@ edition = "2021"
 [workspace]
 members = ["gtk", "gtk/ffi", "notify", "tools"]
 
+[profile.dev]
+opt-level = "s"
+lto = "off"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+
 [dependencies]
 apply = "0.3.0"
 better-panic = "0.3.0"
 dashmap = "6.2"
 futures = "0.3.34"
-fwupd-dbus = "0.4.0"
+fwupd-dbus = "0.4.1"
 human-sort = "0.2.2"
 i18n-embed = { version = "0.16", features = [
     "fluent-system",

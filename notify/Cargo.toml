@@ -9,6 +9,14 @@ default = ["fwupd", "system76"]
 system76 = []
 fwupd = []
 
+[profile.dev]
+opt-level = "s"
+lto = "off"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+
 [build-dependencies]
 fomat-macros = "0.3.2"
 
