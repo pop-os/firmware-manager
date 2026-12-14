@@ -1164,9 +1164,9 @@ dependencies = [
 
 [[package]]
 name = "fwupd-dbus"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e670e0ed32b4620b0cfc4c4909a8b8e1955cd8ca429a1856ae2a0da7c6e605b"
+checksum = "48be9d069c5a4735bb53140b150eb7342139573f47d495d5e2ca40dc12c07c93"
 dependencies = [
  "async-fn-stream",
  "base64 0.23.1",
