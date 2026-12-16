@@ -1,6 +1,6 @@
 mod localize;
 
-use firmware_manager::{get_client, FirmwareSignal, FwupdError, FwupdSignal};
+use firmware_manager::{get_client, FeatureFlags, FirmwareSignal, FwupdError, FwupdSignal};
 use i18n_embed::DesktopLanguageRequester;
 use notify_rust::{Notification, Timeout};
 use std::path::Path;
@@ -29,6 +29,8 @@ fn main() {
         || {
             let client = FwupdClient::new()?;
             client.ping()?;
+            _ = client
+                .set_feature_flags(FeatureFlags::REQUESTS | FeatureFlags::REQUESTS_NON_GENERIC);
             Ok(client)
         },
     );

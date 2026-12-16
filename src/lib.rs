@@ -24,9 +24,9 @@ mod system76;
 pub use self::users::user_is_admin;
 
 use futures::StreamExt;
-use fwupd_dbus::FeatureFlags;
 pub use fwupd_dbus::{
-    Client as FwupdClient, Device as FwupdDevice, Error as FwupdError, Release as FwupdRelease,
+    Client as FwupdClient, Device as FwupdDevice, Error as FwupdError, FeatureFlags,
+    Release as FwupdRelease,
 };
 
 pub use system76_firmware_daemon::{
