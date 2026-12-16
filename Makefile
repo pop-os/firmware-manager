@@ -10,6 +10,7 @@ export CARGO_C_LIBDIR = $(libdir)
 TARGET = debug
 DEBUG ?= 0
 S76_DEV ?= 0
+CARGO ?= cargo
 
 ARGS = --no-default-features
 
@@ -49,7 +50,7 @@ FFI_SOURCES = $(shell find gtk/ffi/src -type f -name '*.rs') \
 all: bin bin-notify ffi desktop notify-desktop
 
 clean:
-	cargo clean
+	$(CARGO) clean
 
 distclean: clean
 	rm -rf .cargo vendor vendor.tar
@@ -57,16 +58,16 @@ distclean: clean
 ## Building the binaries
 
 bin $(GTKBINARY): $(DESKTOP) vendor-extract
-	cargo build --locked -p firmware-manager-gtk $(ARGS)
+	$(CARGO) build --locked -p firmware-manager-gtk $(ARGS)
 
 bin-notify $(NOTBINARY) $(NOTIFY_SERVICE) $(NOTIFY_TIMER): $(STARTUP_DESKTOP) vendor-extract
 	env APPID=$(NOTIFY_APPID) prefix=$(prefix) \
-		cargo build -p firmware-manager-notify --locked $(ARGS)
+		$(CARGO) build -p firmware-manager-notify --locked $(ARGS)
 
 ## Builds the desktop entry in the target directory.
 
 desktop $(DESKTOP): vendor-extract
-	@cargo run -p tools --bin desktop-entry $(DESKTOP_ARGS) -- \
+	@$(CARGO) run -p tools --bin desktop-entry $(DESKTOP_ARGS) -- \
 		--appid $(APPID) \
 		--name "Firmware Manager" \
 		--icon firmware-manager \
@@ -82,7 +83,7 @@ desktop $(DESKTOP): vendor-extract
 		--startup-notify
 
 notify-desktop $(STARTUP_DESKTOP): vendor-extract
-	@cargo run -p tools --bin desktop-entry $(DESKTOP_ARGS) -- \
+	@$(CARGO) run -p tools --bin desktop-entry $(DESKTOP_ARGS) -- \
 		--appid $(NOTIFY_APPID) \
 		--name "Firmware Manager Check" \
 		--icon firmware-manager \
@@ -96,12 +97,12 @@ notify-desktop $(STARTUP_DESKTOP): vendor-extract
 ffi: $(LIBRARY) $(PKGCONFIG)
 
 $(LIBRARY): $(SOURCES) $(FFI_SOURCES) vendor-extract
-	cargo build -p firmware-manager-gtk-ffi --locked $(ARGS)
+	$(CARGO) build -p firmware-manager-gtk-ffi --locked $(ARGS)
 
 ## Builds the pkg-config file necessary to locate the library.
 
 $(PKGCONFIG): tools/src/pkgconfig.rs
-	cargo run -p tools --bin pkgconfig $(DESKTOP_ARGS) -- \
+	$(CARGO) run -p tools --bin pkgconfig $(DESKTOP_ARGS) -- \
 		$(PACKAGE) $(libdir) $(includedir)
 
 ## Install commands
@@ -149,7 +150,7 @@ vendor: vendor.tar
 
 vendor.tar:
 	mkdir -p .cargo
-	cargo vendor --locked \
+	$(CARGO) vendor --locked \
 		--sync gtk/Cargo.toml \
 		--sync gtk/ffi/Cargo.toml \
 		--sync notify/Cargo.toml \
