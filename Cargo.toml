@@ -39,3 +39,6 @@ tokio-udev = "0.10.1"
 users = "0.11.0"
 xdg = "3.0"
 zbus = "6.6.0"
+
+[patch.crates-io]
+libudev-sys = { git = "https://github.com/alok-oai/libudev-sys", rev = "521c248" }
