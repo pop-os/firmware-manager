@@ -10,7 +10,8 @@ export CARGO_C_LIBDIR = $(libdir)
 TARGET = debug
 DEBUG ?= 0
 S76_DEV ?= 0
-CARGO ?= cargo
+export CARGO ?= cargo
+export RUSTC ?= rustc
 
 ARGS = --no-default-features
 
